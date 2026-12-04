@@ -1,0 +1,9 @@
+# Configuración para Netlify. No hace falta tocar nada aquí.
+# Netlify detecta Next.js y activa su adaptador oficial automáticamente.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"
