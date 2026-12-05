@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Frame } from "@/components/site/Frame";
+import { getPublicSettings } from "@/lib/settings";
+
+export const revalidate = 300;
 import { Reveal } from "@/components/site/Reveal";
 import { Folio, Kicker, LineTitle } from "@/components/site/Editorial";
 
@@ -18,7 +21,8 @@ const VALUES = [
 
 /* Las fotos de esta página se cargan en /admin/ajustes (hero) y en public/ según docs/ADMIN.md.
    Mientras no existan, se muestran bloques de color de la marca. */
-export default function AboutPage() {
+export default async function AboutPage() {
+  const settings = await getPublicSettings();
   return (
     <div className="bg-beige">
       <div className="pt-16 md:pt-[76px]"><Folio section="(08) Nosotras" page="p. 40" /></div>
@@ -27,14 +31,14 @@ export default function AboutPage() {
         <div className="lg:col-span-6 lg:pt-10">
           <Kicker>Quiénes somos</Kicker>
           <LineTitle className="mt-7 text-[clamp(56px,20vw,72px)] leading-[0.86] tracking-[-0.03em] md:text-[150px]"
-            lines={["Hola,", <>somos <em className="text-wine">Wedding Memories.</em></>]} />
+            lines={["Hola,", <>somos <em className="text-wine">Ámbar y Caro.</em></>]} />
           <p className="mt-12 max-w-[520px] font-serif text-[22px] leading-[1.45] md:text-[26px]">
             Creamos contenido de bodas como lo haría tu mejor amiga si tuviera ojo de directora: cerca, en el momento y sin interrumpir.
           </p>
         </div>
         <div className="relative h-[520px] md:h-[760px] lg:col-span-5 lg:col-start-8">
-          <Reveal variant="wipe" className="absolute right-0 top-0 w-[72%]"><Frame bucket="site" path={null} ratio="4 / 5" tone="black" note="Retrato fundadora 1" /></Reveal>
-          <Reveal variant="wipe" delay={250} className="absolute bottom-0 left-0 w-[52%] outline outline-[14px] outline-beige"><Frame bucket="site" path={null} ratio="4 / 5" tone="wine" note="Retrato fundadora 2" /></Reveal>
+          <Reveal variant="wipe" className="absolute right-0 top-0 w-[72%]"><Frame bucket="site" path={settings.about_photo_1_path} kind="photo" alt="Ámbar y Caro, fundadoras de Wedding Memories" ratio="4 / 5" tone="black" note="Retrato fundadora 1" /></Reveal>
+          <Reveal variant="wipe" delay={250} className="absolute bottom-0 left-0 w-[52%] outline outline-[14px] outline-beige"><Frame bucket="site" path={settings.about_photo_2_path} kind="photo" alt="Ámbar y Caro trabajando en una boda" ratio="4 / 5" tone="wine" note="Retrato fundadora 2" /></Reveal>
         </div>
       </section>
 
@@ -47,7 +51,7 @@ export default function AboutPage() {
               Wedding Memories nació para capturar lo que pasa entre una foto y otra: los momentos espontáneos, los detalles y las interacciones que hacen única a cada boda. Lo contamos en contenido vertical, natural y dinámico, para que lo revivan y lo compartan desde el primer día.
             </p>
             <p className="mt-7">Nos encantaría ser parte de la suya.</p>
-            <p className="mt-12 text-[36px] italic text-wine md:text-[44px]">— Wedding Memories</p>
+            <p className="mt-12 text-[36px] italic text-wine md:text-[44px]">— Ámbar y Carol</p>
           </Reveal>
         </div>
       </section>

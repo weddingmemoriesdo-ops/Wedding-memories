@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Frame } from "@/components/site/Frame";
 
-export type IndexProject = { slug: string; name: string; meta: string; cover: string | null; preview: string | null; previewKind: "photo" | "video" | null };
+export type IndexProject = { slug: string; name: string; meta: string; cover: string | null; preview: string | null; previewKind: "photo" | "video" | null; previewPoster?: string | null };
 
 const MOSAIC = [
   { cls: "col-span-2 lg:col-span-7", ratio: "3 / 2" },
@@ -56,7 +56,7 @@ export function PortfolioIndex({ projects }: { projects: IndexProject[] }) {
               </p>
               {current && (
                 <div key={current.slug} className="wm-fade" data-hover-host>
-                  <Frame bucket="portfolio" path={current.preview ?? current.cover} kind={current.preview ? current.previewKind : "photo"} ratio="4 / 5" tone="onblack" play="auto" alt={current.name} />
+                  <Frame bucket="portfolio" path={current.preview ?? current.cover} kind={current.preview ? current.previewKind : "photo"} poster={current.preview ? current.previewPoster : null} ratio="4 / 5" tone="onblack" play="auto" alt={current.name} />
                   <p className="mt-4 font-serif text-[26px] italic">{current.name}</p>
                 </div>
               )}

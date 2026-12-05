@@ -41,6 +41,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <div className="md:col-span-2">
               <SingleUpload bucket="site" prefix="music" name="site_music_path" defaultPath={s.site_music_path as string} accept="audio/mpeg,audio/mp4,audio/aac,audio/ogg" label="Música de ambiente (MP3, 2–4 min, con licencia para uso web comercial)" />
             </div>
+            <div className="md:col-span-3 border-t border-black/10 pt-5"><p className="field-label">Página Nosotras: sus fotos (verticales, 4:5)</p></div>
+            <div className="md:col-span-3 grid gap-5 md:grid-cols-2">
+              <SingleUpload bucket="site" prefix="nosotras" name="about_photo_1_path" defaultPath={s.about_photo_1_path as string} accept="image/*" label="Foto grande (ej. las dos juntas)" />
+              <SingleUpload bucket="site" prefix="nosotras" name="about_photo_2_path" defaultPath={s.about_photo_2_path as string} accept="image/*" label="Foto pequeña (ej. trabajando en una boda)" />
+            </div>
             <Input label="Crédito de la música (opcional)" name="site_music_credit" defaultValue={s.site_music_credit as string} placeholder="Título — Artista" />
             <div className="md:col-span-3">{isAdmin ? <SubmitButton>Guardar ajustes</SubmitButton> : <p className="text-[16px] md:text-[13px] text-black/65">Solo owner/admin pueden cambiar ajustes.</p>}</div>
           </form>

@@ -33,6 +33,8 @@ export async function saveSettings(formData: FormData) {
     { key: "hero_media_path", value: hero, is_public: true },
     { key: "site_music_path", value: text("site_music_path"), is_public: true },
     { key: "site_music_credit", value: text("site_music_credit"), is_public: true },
+    { key: "about_photo_1_path", value: text("about_photo_1_path"), is_public: true },
+    { key: "about_photo_2_path", value: text("about_photo_2_path"), is_public: true },
     { key: "hero_media_kind", value: hero && /\.(mp4|webm|mov)$/i.test(hero) ? "video" : "photo", is_public: true },
   ];
   const { error } = await supabase.from("settings").upsert(rows, { onConflict: "key" });

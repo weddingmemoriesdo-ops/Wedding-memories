@@ -34,6 +34,25 @@ async function readDimensions(file: File): Promise<{ width?: number; height?: nu
   return {};
 }
 
+/** Toma un fotograma del video (a 0.5 s) como JPEG de hasta 720 px de ancho. */
+export async function captureVideoPoster(src: string | File): Promise<Blob | null> {
+  const url = typeof src === "string" ? src : URL.createObjectURL(src);
+  try {
+    const v = document.createElement("video");
+    v.crossOrigin = "anonymous";
+    v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
+    await new Promise<void>((res, rej) => { v.onloadeddata = () => res(); v.onerror = () => rej(new Error("video")); });
+    v.currentTime = Math.min(0.5, (v.duration || 1) / 2);
+    await new Promise<void>((res) => { v.onseeked = () => res(); });
+    const w = Math.min(720, v.videoWidth || 720);
+    const h = Math.round(((v.videoHeight || 1280) / (v.videoWidth || 720)) * w);
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    c.getContext("2d")?.drawImage(v, 0, 0, w, h);
+    return await new Promise((res) => c.toBlob((b) => res(b), "image/jpeg", 0.82));
+  } catch { return null; }
+  finally { if (typeof src !== "string") URL.revokeObjectURL(url); }
+}
+
 /** Sube un archivo y guarda su ruta en un input oculto del formulario padre. */
 export function SingleUpload({ bucket, prefix, name, defaultPath, label, accept = "image/*,video/mp4,video/webm" }: {
   bucket: PublicBucket; prefix: string; name: string; defaultPath?: string | null; label: string; accept?: string;
@@ -76,7 +95,7 @@ export function SingleUpload({ bucket, prefix, name, defaultPath, label, accept 
   );
 }
 
-export type UploadedMedia = { path: string; kind: "photo" | "video"; width?: number; height?: number };
+export type UploadedMedia = { path: string; kind: "photo" | "video"; width?: number; height?: number; poster?: string };
 
 /** Sube varios archivos y luego llama a un Server Action para registrarlos en la base de datos. */
 export function MultiUpload({ bucket, prefix, register, ownerId }: {
@@ -107,7 +126,18 @@ export function MultiUpload({ bucket, prefix, register, ownerId }: {
         const target = `${prefix}/${safeName(f)}`;
         const { error } = await supabase.storage.from(bucket).upload(target, f, { cacheControl: "31536000", contentType: f.type });
         if (error) { set(`Error: ${error.message}`); continue; }
-        done.push({ path: target, kind: f.type.startsWith("video/") ? "video" : "photo", ...dims });
+        let poster: string | undefined;
+        if (f.type.startsWith("video/")) {
+          // Miniatura para que el video se vea al instante en la web, antes de cargar.
+          set("Creando miniatura…");
+          const blob = await captureVideoPoster(f);
+          if (blob) {
+            const pp = `${target.replace(/\.[^.]+$/, "")}-poster.jpg`;
+            const { error: pe } = await supabase.storage.from(bucket).upload(pp, blob, { cacheControl: "31536000", contentType: "image/jpeg" });
+            if (!pe) poster = pp;
+          }
+        }
+        done.push({ path: target, kind: f.type.startsWith("video/") ? "video" : "photo", ...dims, poster });
         set("Subido");
       }
     };
@@ -125,6 +155,39 @@ export function MultiUpload({ bucket, prefix, register, ownerId }: {
           {rows.map((r, i) => <li key={i} className="flex justify-between gap-4"><span className="truncate">{r.name}</span><span className="text-black/65">{r.state}</span></li>)}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** Crea miniaturas para videos ya subidos que no tienen una. */
+export function PosterFixer({ bucket, prefix, items, save }: {
+  bucket: PublicBucket; prefix: string; items: { id: string; path: string }[];
+  save: (mediaId: string, posterPath: string) => Promise<void>;
+}) {
+  const [state, setState] = useState<string | null>(null);
+  if (!items.length) return null;
+  async function run() {
+    const supabase = createClient();
+    let ok = 0;
+    for (const [n, it] of items.entries()) {
+      setState(`Creando miniaturas… ${n + 1} de ${items.length}`);
+      const url = publicUrl(bucket, it.path);
+      if (!url) continue;
+      const blob = await captureVideoPoster(url);
+      if (!blob) continue;
+      const pp = `${prefix}/${Date.now()}-${it.id.slice(0, 8)}-poster.jpg`;
+      const { error } = await supabase.storage.from(bucket).upload(pp, blob, { cacheControl: "31536000", contentType: "image/jpeg" });
+      if (error) continue;
+      await save(it.id, pp);
+      ok++;
+    }
+    setState(`Listo: ${ok} de ${items.length} miniaturas creadas. Recarga la página.`);
+  }
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-4 bg-beige px-4 py-3 text-[16px] md:text-[13px]">
+      <span>{items.length} video(s) sin miniatura: en la web se ven en negro mientras cargan.</span>
+      <button type="button" onClick={run} className="btn-primary min-h-11 px-4 py-2 text-[10px]">Crear miniaturas</button>
+      {state && <span className="text-black/65">{state}</span>}
     </div>
   );
 }

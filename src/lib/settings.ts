@@ -11,6 +11,8 @@ export type PublicSettings = {
   calcom_link: string | null;
   site_music_path: string | null;
   site_music_credit: string | null;
+  about_photo_1_path: string | null;
+  about_photo_2_path: string | null;
 };
 
 export async function getPublicSettings(): Promise<PublicSettings> {
@@ -28,6 +30,8 @@ export async function getPublicSettings(): Promise<PublicSettings> {
     calcom_link: str("calcom_link") ?? process.env.NEXT_PUBLIC_CALCOM_LINK ?? null,
     site_music_path: str("site_music_path"),
     site_music_credit: str("site_music_credit"),
+    about_photo_1_path: str("about_photo_1_path"),
+    about_photo_2_path: str("about_photo_2_path"),
   };
 }
 

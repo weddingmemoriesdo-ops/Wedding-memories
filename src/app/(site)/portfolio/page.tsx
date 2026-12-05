@@ -16,7 +16,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
 
   let query = supabase
     .from("portfolio_projects")
-    .select("slug, title, couple_names, location, event_date, cover_path, category_id, client_type, client_name, portfolio_media(storage_path, kind, sort_order)")
+    .select("slug, title, couple_names, location, event_date, cover_path, category_id, client_type, client_name, portfolio_media(storage_path, kind, sort_order, poster_path)")
     .order("sort_order")
     .order("published_at", { ascending: false, nullsFirst: false });
   if (active) query = query.eq("category_id", active.id);
@@ -25,7 +25,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
   const { data } = await query;
 
   const projects: IndexProject[] = (data ?? []).map((p) => {
-    const media = [...((p.portfolio_media ?? []) as { storage_path: string; kind: "photo" | "video"; sort_order: number }[])].sort((a, b) => a.sort_order - b.sort_order);
+    const media = [...((p.portfolio_media ?? []) as { storage_path: string; kind: "photo" | "video"; sort_order: number; poster_path: string | null }[])].sort((a, b) => a.sort_order - b.sort_order);
     const video = media.find((m) => m.kind === "video");
     return {
       slug: p.slug,
@@ -34,6 +34,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
       cover: p.cover_path,
       preview: video?.storage_path ?? null,
       previewKind: video ? "video" : null,
+      previewPoster: video?.poster_path ?? p.cover_path ?? null,
     };
   });
 

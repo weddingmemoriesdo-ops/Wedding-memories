@@ -3,10 +3,10 @@ import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { Card, Checkbox, Input, PageHeader, Textarea } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/SubmitButton";
-import { MultiUpload, SingleUpload } from "@/components/admin/uploads";
+import { MultiUpload, PosterFixer, SingleUpload } from "@/components/admin/uploads";
 import { Media } from "@/components/site/Media";
 import { Flash } from "@/components/ui/Flash";
-import { deleteMedia, deleteProject, registerProjectMedia, updateMedia, updateProject } from "../actions";
+import { deleteMedia, deleteProject, registerProjectMedia, setMediaPoster, updateMedia, updateProject } from "../actions";
 
 const TAGS = [["", "Sin etiqueta"], ["recap", "Recap"], ["behind_the_scenes", "Behind the scenes"], ["montaje", "Montaje"], ["getting_ready", "Getting ready"], ["ceremonia", "Ceremonia"], ["bouquet", "Entrega del bouquet"], ["recepcion", "Recepción"], ["detail", "Detalle"], ["moment", "Momento"], ["trend", "Trend"]];
 
@@ -60,11 +60,13 @@ export default async function ProjectEditPage({ params, searchParams }: { params
         </Card>
 
         <Card title={`Fotos y videos (${media?.length ?? 0})`}>
+          <PosterFixer bucket="portfolio" prefix={`projects/${pr.id}/media`} save={setMediaPoster}
+            items={(media ?? []).filter((m) => m.kind === "video" && !m.poster_path).map((m) => ({ id: m.id, path: m.storage_path }))} />
           <MultiUpload bucket="portfolio" prefix={`projects/${pr.id}/media`} ownerId={pr.id} register={registerProjectMedia} />
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {media?.map((m) => (
               <div key={m.id} className="border border-black/10 p-3">
-                <Media bucket="portfolio" path={m.storage_path} kind={m.kind} className="aspect-[4/5] w-full" />
+                <Media bucket="portfolio" path={m.storage_path} kind={m.kind} poster={m.poster_path} className="aspect-[4/5] w-full" />
                 <form action={updateMedia} className="mt-3 space-y-2">
                   <input type="hidden" name="project_id" value={pr.id} /><input type="hidden" name="media_id" value={m.id} />
                   <input name="caption" defaultValue={m.caption ?? ""} placeholder="Leyenda" className="field py-1.5 text-[16px] md:text-[13px]" />

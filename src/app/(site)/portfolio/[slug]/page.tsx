@@ -70,7 +70,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
       {/* Portada a pantalla completa */}
       <section className="relative h-svh min-h-[640px] overflow-hidden bg-black text-white md:h-[960px]">
         <div className="wm-wipe absolute inset-0">
-          <Frame bucket="portfolio" path={heroVideo?.storage_path ?? project.cover_path} kind={heroVideo ? "video" : "photo"} poster={heroVideo?.poster_path}
+          <Frame bucket="portfolio" path={heroVideo?.storage_path ?? project.cover_path} kind={heroVideo ? "video" : "photo"} poster={heroVideo?.poster_path ?? project.cover_path}
             fill className="h-full" tone="onblack" priority alt={name} sound={Boolean(heroVideo)} soundPosition="top" />
           <div className="pointer-events-none absolute inset-0 bg-black/35" />
         </div>

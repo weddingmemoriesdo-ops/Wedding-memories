@@ -72,7 +72,7 @@ export function VideoPlayer({
 
   return (
     <>
-      <video ref={ref} className={`object-cover ${className}`} src={src} poster={poster}
+      <video ref={ref} className={`object-cover bg-black/10 ${className}`} src={src} poster={poster}
         autoPlay={play === "auto"} muted loop playsInline preload={preload} aria-label={label} />
       {sound && (
         <button type="button" onClick={toggle} aria-pressed={audible}

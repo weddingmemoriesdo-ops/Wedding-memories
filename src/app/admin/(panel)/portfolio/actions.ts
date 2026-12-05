@@ -59,13 +59,20 @@ export async function updateProject(formData: FormData) {
   flash(p(id), "ok", "Proyecto guardado.");
 }
 
-export async function registerProjectMedia(projectId: string, items: { path: string; kind: "photo" | "video"; width?: number; height?: number }[]) {
+export async function registerProjectMedia(projectId: string, items: { path: string; kind: "photo" | "video"; width?: number; height?: number; poster?: string }[]) {
   const { supabase } = await requireStaff();
   const { count } = await supabase.from("portfolio_media").select("id", { count: "exact", head: true }).eq("project_id", projectId);
   await supabase.from("portfolio_media").insert(
-    items.map((m, i) => ({ project_id: projectId, storage_path: m.path, kind: m.kind, width: m.width ?? null, height: m.height ?? null, sort_order: (count ?? 0) + i })),
+    items.map((m, i) => ({ project_id: projectId, storage_path: m.path, kind: m.kind, width: m.width ?? null, height: m.height ?? null, poster_path: m.poster ?? null, sort_order: (count ?? 0) + i })),
   );
   revalidatePath(p(projectId));
+  revalidateSite();
+}
+
+export async function setMediaPoster(mediaId: string, posterPath: string) {
+  const { supabase } = await requireStaff();
+  const { data } = await supabase.from("portfolio_media").update({ poster_path: posterPath }).eq("id", mediaId).select("project_id").single();
+  if (data?.project_id) revalidatePath(p(data.project_id));
   revalidateSite();
 }
 
