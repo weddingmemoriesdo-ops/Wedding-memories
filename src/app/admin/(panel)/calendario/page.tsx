@@ -17,10 +17,12 @@ async function blockDate(formData: FormData) {
   const { supabase, profile } = await requireStaff();
   const date = String(formData.get("date"));
   const back = `/admin/calendario?mes=${date.slice(0, 7)}`;
-  const { error } = await supabase.from("blocked_dates").insert({ date, reason: String(formData.get("reason") ?? "").trim() || null, created_by: profile.id });
+  const kind = formData.get("kind") === "booked" ? "booked" : "blocked";
+  const { error } = await supabase.from("blocked_dates").upsert({ date, kind, reason: String(formData.get("reason") ?? "").trim() || null, created_by: profile.id }, { onConflict: "date" });
   if (error) flash(back, "error", dbMessage(error));
   revalidatePath("/admin/calendario");
-  flash(back, "ok", "Fecha bloqueada.");
+  revalidatePath("/disponibilidad");
+  flash(back, "ok", kind === "booked" ? "Boda marcada en el calendario." : "Fecha bloqueada.");
 }
 
 async function unblockDate(formData: FormData) {
@@ -29,7 +31,8 @@ async function unblockDate(formData: FormData) {
   const date = String(formData.get("date"));
   await supabase.from("blocked_dates").delete().eq("date", date);
   revalidatePath("/admin/calendario");
-  flash(`/admin/calendario?mes=${date.slice(0, 7)}`, "ok", "Fecha desbloqueada.");
+  revalidatePath("/disponibilidad");
+  flash(`/admin/calendario?mes=${date.slice(0, 7)}`, "ok", "Fecha liberada.");
 }
 
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ mes?: string; ok?: string; error?: string }> }) {
@@ -47,7 +50,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const [{ data: bookings }, { data: meetings }, { data: blocked }] = await Promise.all([
     supabase.from("bookings").select("id, event_date, status, couples(partner_one_name, partner_two_name)").gte("event_date", first).lte("event_date", last).not("status", "in", "(cancelled,rejected)"),
     supabase.from("meetings").select("id, start_at, attendee_name, attendee_email, inquiry_id").neq("status", "cancelled").gte("start_at", `${first}T00:00:00-04:00`).lte("start_at", `${last}T23:59:59-04:00`).order("start_at"),
-    supabase.from("blocked_dates").select("date, reason").gte("date", first).lte("date", last),
+    supabase.from("blocked_dates").select("date, reason, kind").gte("date", first).lte("date", last),
   ]);
 
   const localDay = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(iso));
@@ -79,9 +82,10 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           const dayMeetings = meetings?.filter((mt) => localDay(mt.start_at) === date) ?? [];
           const block = blocked?.find((b) => b.date === date);
           return (
-            <div key={date} className={`min-h-24 space-y-1 border-b border-r border-black/10 p-1.5 ${block ? "bg-black/5" : "bg-white/50"}`}>
+            <div key={date} className={`min-h-24 space-y-1 border-b border-r border-black/10 p-1.5 ${block?.kind === "booked" ? "bg-white/50" : block ? "bg-black/5" : "bg-white/50"}`}>
               <div className={`text-right ${date === today ? "font-semibold text-wine" : "text-black/65"}`}>{Number(date.slice(8))}</div>
-              {block && <div className="truncate text-[11px] text-black/65" title={block.reason ?? ""}>Bloqueado{block.reason ? `: ${block.reason}` : ""}</div>}
+              {block?.kind === "booked" && <div className="truncate bg-wine px-1.5 py-0.5 text-white" title={block.reason ?? ""}>Boda{block.reason ? `: ${block.reason}` : ""}</div>}
+              {block && block.kind !== "booked" && <div className="truncate text-[11px] text-black/65" title={block.reason ?? ""}>Bloqueado{block.reason ? `: ${block.reason}` : ""}</div>}
               {dayBookings.map((b) => {
                 const c = b.couples as unknown as { partner_one_name: string; partner_two_name: string } | null;
                 const tone = b.status === "confirmed" || b.status === "completed" ? "bg-black text-white" : b.status === "pre_reserved" ? "border border-black" : "bg-beige";
@@ -96,20 +100,23 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           );
         })}
       </div>
-      <p className="mt-3 text-[16px] md:text-[12px] text-black/65">Negro: confirmada · Borde: pre-reservada · Beige: en revisión o cotizada (no ocupa la fecha) · Texto terracota: llamada.</p>
+      <p className="mt-3 text-[16px] md:text-[12px] text-black/65">Vino: boda marcada a mano · Negro: reserva confirmada · Borde: pre-reservada · Beige: en revisión o cotizada (no ocupa la fecha) · Texto vino: llamada. En la página pública Disponibilidad solo se ve "Boda reservada" o "No disponible", nunca nombres ni notas.</p>
 
       <div className="mt-8 grid gap-6 md:grid-cols-2">
         <form action={blockDate} className="flex flex-wrap items-end gap-2">
-          <label><span className="field-label">Bloquear fecha</span><input type="date" name="date" required className="field py-2" /></label>
-          <label className="flex-1"><span className="field-label">Motivo</span><input name="reason" placeholder="Vacaciones, otra boda…" className="field py-2" /></label>
-          <SubmitButton variant="ghost">Bloquear</SubmitButton>
+          <label><span className="field-label">Fecha</span><input type="date" name="date" required className="field py-2" /></label>
+          <label><span className="field-label">Marcar como</span>
+            <select name="kind" defaultValue="booked" className="field py-2"><option value="booked">Boda reservada</option><option value="blocked">No disponible (vacaciones, etc.)</option></select>
+          </label>
+          <label className="min-w-48 flex-1"><span className="field-label">Nota (solo el equipo)</span><input name="reason" placeholder="Ej. Boda de Amy & Junior" className="field py-2" /></label>
+          <SubmitButton variant="ghost">Guardar</SubmitButton>
         </form>
         {blocked && blocked.length > 0 && (
           <ul className="space-y-1 text-[16px] md:text-[13px]">
             {blocked.map((b) => (
               <li key={b.date} className="flex items-center justify-between gap-2">
-                <span>{b.date} {b.reason && <span className="text-black/65">· {b.reason}</span>}</span>
-                <form action={unblockDate}><input type="hidden" name="date" value={b.date} /><button className="text-black/65 underline">Desbloquear</button></form>
+                <span>{b.date} · {b.kind === "booked" ? <strong className="text-wine">Boda</strong> : "No disponible"} {b.reason && <span className="text-black/65">· {b.reason}</span>}</span>
+                <form action={unblockDate}><input type="hidden" name="date" value={b.date} /><button className="min-h-11 text-black/65 underline md:min-h-0">Quitar</button></form>
               </li>
             ))}
           </ul>

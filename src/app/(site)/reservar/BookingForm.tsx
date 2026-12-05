@@ -63,11 +63,23 @@ export function BookingForm({ catalog, initialServiceId, initialPackageId, initi
     const form = formRef.current;
     if (!form) return true;
     const next: Record<string, string> = {};
+    let first: HTMLElement | null = null;
     for (const name of STEP_FIELDS[i]) {
       const el = form.elements.namedItem(name) as HTMLInputElement | null;
-      if (el && "checkValidity" in el && !el.checkValidity()) next[name] = el.validationMessage || "Revisa este campo";
+      if (!el || !("checkValidity" in el) || el.checkValidity()) continue;
+      const v = el.validity;
+      next[name] =
+        v.valueMissing ? "Este campo es obligatorio." :
+        v.badInput ? (el.type === "time" ? "Completa la hora (ej. 3:00 PM) o déjala vacía." : el.type === "date" ? "Elige una fecha completa." : "Revisa este dato.") :
+        v.rangeUnderflow && el.type === "date" ? "Elige una fecha a partir de hoy." :
+        v.rangeUnderflow || v.rangeOverflow ? `Usa un número entre ${el.min} y ${el.max}.` :
+        v.stepMismatch ? "Usa horas enteras o medias (ej. 6 o 6.5)." :
+        v.typeMismatch ? "Revisa el formato." :
+        el.validationMessage || "Revisa este campo.";
+      first ??= el;
     }
     setLocalErrors(next);
+    if (first) { first.scrollIntoView({ behavior: "smooth", block: "center" }); first.focus({ preventScroll: true }); }
     return Object.keys(next).length === 0;
   }
 
@@ -119,7 +131,7 @@ export function BookingForm({ catalog, initialServiceId, initialPackageId, initi
           <Field label="Fecha de la boda" name="wedding_date" error={errors.wedding_date}>
             <input id="wedding_date" name="wedding_date" type="date" required min={minDate} defaultValue={initialDate && initialDate >= minDate ? initialDate : undefined} className={inputCls} />
           </Field>
-          <Field label="Tipo de evento" name="event_type">
+          <Field label="Tipo de evento" name="event_type" error={errors.event_type}>
             <select id="event_type" name="event_type" className={inputCls} defaultValue="wedding">
               <option value="wedding">Boda</option>
               <option value="destination">Destination wedding</option>
@@ -132,12 +144,12 @@ export function BookingForm({ catalog, initialServiceId, initialPackageId, initi
             <input id="venue" name="venue" maxLength={160} className={inputCls} placeholder="Venue u hotel" />
           </Field>
           <div className="grid grid-cols-2 gap-6">
-            <Field label="Ciudad" name="city"><input id="city" name="city" maxLength={80} className={inputCls} placeholder="Punta Cana" /></Field>
-            <Field label="País" name="country"><input id="country" name="country" maxLength={80} className={inputCls} defaultValue="República Dominicana" /></Field>
+            <Field label="Ciudad" name="city" error={errors.city}><input id="city" name="city" maxLength={80} className={inputCls} placeholder="Punta Cana" /></Field>
+            <Field label="País" name="country" error={errors.country}><input id="country" name="country" maxLength={80} className={inputCls} defaultValue="República Dominicana" /></Field>
           </div>
           <div className="grid grid-cols-2 gap-6">
-            <Field label="Cobertura desde" name="coverage_start"><input id="coverage_start" name="coverage_start" type="time" className={inputCls} /></Field>
-            <Field label="Hasta" name="coverage_end"><input id="coverage_end" name="coverage_end" type="time" className={inputCls} /></Field>
+            <Field label="Cobertura desde" name="coverage_start" error={errors.coverage_start}><input id="coverage_start" name="coverage_start" type="time" className={inputCls} /></Field>
+            <Field label="Hasta" name="coverage_end" error={errors.coverage_end}><input id="coverage_end" name="coverage_end" type="time" className={inputCls} /></Field>
           </div>
           <Field label="Horas estimadas" name="estimated_hours" error={errors.estimated_hours} hint="Aproximado, lo ajustamos juntos.">
             <input id="estimated_hours" name="estimated_hours" type="number" min={1} max={24} step={0.5} className={inputCls} placeholder="8" />
@@ -257,6 +269,9 @@ export function BookingForm({ catalog, initialServiceId, initialPackageId, initi
       </fieldset>
 
       {state.formError && <p role="alert" className="mt-10 text-[16px] md:text-[15px] text-danger">{state.formError}</p>}
+      {Object.keys(localErrors).length > 0 && !state.formError && (
+        <p role="alert" className="mt-10 text-[16px] md:text-[15px] text-danger">Revisa los campos marcados en rojo para continuar.</p>
+      )}
 
       <div className="mt-16 flex items-center justify-between gap-4 border-t border-black/15 pt-8">
         <button type="button" onClick={() => setStep((s) => Math.max(0, s - 1))} className={`label min-h-11 pr-3 text-black ${step === 0 ? "invisible" : ""}`}>

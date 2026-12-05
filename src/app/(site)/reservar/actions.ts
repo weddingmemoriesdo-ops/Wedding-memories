@@ -24,7 +24,18 @@ async function verifyTurnstile(token: string | null, ip: string | null) {
   return data.success;
 }
 
-export async function submitInquiry(_prev: InquiryState, formData: FormData): Promise<InquiryState> {
+export async function submitInquiry(prev: InquiryState, formData: FormData): Promise<InquiryState> {
+  try {
+    return await handleInquiry(prev, formData);
+  } catch (e) {
+    // redirect() lanza un error especial que debe seguir su curso
+    if (e && typeof e === "object" && "digest" in e && String((e as { digest: unknown }).digest).startsWith("NEXT_REDIRECT")) throw e;
+    console.error("[inquiry]", e);
+    return { formError: "No pudimos enviar tu solicitud por un problema nuestro. Escríbenos por WhatsApp y lo resolvemos enseguida." };
+  }
+}
+
+async function handleInquiry(_prev: InquiryState, formData: FormData): Promise<InquiryState> {
   // 1. Bots: campo trampa invisible
   if (String(formData.get("website") ?? "") !== "") redirect("/");
 
