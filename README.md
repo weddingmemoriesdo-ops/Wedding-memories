@@ -49,7 +49,7 @@ docs/ADMIN.md             Manual de administración
 
 1. Crea un proyecto en [supabase.com](https://supabase.com) (región más cercana: `us-east-1`).
 2. En **SQL Editor**, ejecuta **en orden** los archivos de `supabase/migrations/`:
-   `0001_schema.sql` → `0002_security.sql` → `0003_storage.sql` → `0004_catalog_base.sql` → `0005_site_music.sql` → `0006_public_availability.sql` → `0007_paquetes_content_creation.sql`.
+   `0001_schema.sql` → `0002_security.sql` → `0003_storage.sql` → `0004_catalog_base.sql` → `0005_site_music.sql` → `0006_public_availability.sql` → `0007_paquetes_content_creation.sql` → `0008_permisos_data_api.sql` → `0009_wedding_planners.sql`.
    (O con la CLI: `supabase link` y luego `supabase db push`.)
 3. **Authentication → URL Configuration**
    - Site URL: `https://TU-DOMINIO`
