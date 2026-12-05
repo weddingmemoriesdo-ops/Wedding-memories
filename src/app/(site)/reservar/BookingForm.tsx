@@ -1,7 +1,7 @@
 "use client";
 
 import Script from "next/script";
-import { useActionState, useMemo, useRef, useState } from "react";
+import { startTransition, useActionState, useMemo, useRef, useState } from "react";
 import { formatMoney } from "@/lib/money";
 import { submitInquiry, type InquiryState } from "./actions";
 
@@ -90,7 +90,14 @@ export function BookingForm({ catalog, initialServiceId, initialPackageId, initi
   };
 
   return (
-    <form ref={formRef} action={action} noValidate className="mt-16">
+    <form ref={formRef} noValidate className="mt-16"
+      onSubmit={(e) => {
+        // Enviamos a mano para que el formulario NO se vacíe si el servidor devuelve un error.
+        e.preventDefault();
+        if (step < STEPS.length - 1 || !validateStep(3)) return;
+        const fd = new FormData(e.currentTarget);
+        startTransition(() => action(fd));
+      }}>
       {/* Progreso */}
       <div className="mb-14">
         <div className="flex justify-between text-[11px] uppercase tracking-[0.18em]">
@@ -282,7 +289,7 @@ export function BookingForm({ catalog, initialServiceId, initialPackageId, initi
             Continuar
           </button>
         ) : (
-          <button type="submit" className="btn-primary" disabled={pending} onClick={(e) => { if (!validateStep(3)) e.preventDefault(); }}>
+          <button type="submit" className="btn-primary" disabled={pending}>
             {pending ? "Enviando…" : "Enviar solicitud"}
           </button>
         )}

@@ -10,13 +10,11 @@ export const inquirySchema = z
   .object({
     partner_one_name: z.string().trim().min(2, "Escribe el nombre").max(80),
     partner_two_name: z.string().trim().min(2, "Escribe el nombre").max(80),
-    email: z.string().trim().toLowerCase().email("Email inválido").max(160),
-    whatsapp: z
-      .string()
-      .trim()
-      .min(7, "Número inválido")
-      .max(24)
-      .regex(/^[+\d\s()-]+$/, "Usa solo números, espacios y +"),
+    email: z.preprocess((v) => String(v ?? "").replace(/[\s\u200B-\u200D\uFEFF]/g, "").toLowerCase(), z.string().email("Revisa el correo (ej. nombre@gmail.com)").max(160)),
+    whatsapp: z.preprocess(
+      (v) => String(v ?? "").replace(/[\u200B-\u200D\uFEFF.]/g, "").trim(),
+      z.string().min(7, "Escribe el número completo, ej. 809 000 0000").max(24).regex(/^[+\d\s()-]+$/, "Usa solo números, espacios y +"),
+    ),
     wedding_date: isoDate,
     venue: optionalText(160),
     city: optionalText(80),
