@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "./Logo";
 import { getPublicSettings, whatsappLink } from "@/lib/settings";
 
 export async function Footer() {
@@ -47,9 +48,9 @@ export async function Footer() {
         <p className="mt-16 flex justify-between text-[10px] uppercase tracking-[0.2em] text-white/60">
           <span>© {new Date().getFullYear()} Wedding Memories</span><span>República Dominicana · Destination</span>
         </p>
-        <p aria-hidden className="-mb-[0.18em] mt-10 whitespace-nowrap font-serif text-[19vw] leading-[0.85] tracking-[-0.04em] lg:text-[236px]">
-          Wedding <em className="text-wine">Memories</em>
-        </p>
+        <div className="mt-12 max-w-[1100px]">
+          <Logo variant="full-white" alt="Wedding Memories — contenido para bodas" className="w-full" />
+        </div>
       </div>
     </footer>
   );

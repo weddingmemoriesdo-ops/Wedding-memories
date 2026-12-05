@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Logo } from "@/components/site/Logo";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
@@ -25,7 +26,7 @@ export function Sidebar({ name, role, signOut }: { name: string; role: string; s
   return (
     <aside className="bg-black text-white lg:fixed lg:inset-y-0 lg:w-60 lg:overflow-y-auto">
       <div className="flex h-14 items-center justify-between border-b border-white/15 px-5 lg:h-auto lg:flex-col lg:items-start lg:border-0 lg:pb-8 lg:pt-7">
-        <Link href="/admin" className="font-serif text-[22px] italic">Wedding Memories<span className="mt-1 hidden text-[9px] not-italic uppercase tracking-[0.2em] text-white/60 lg:block" style={{ fontFamily: "var(--font-sans)" }}>Back office</span></Link>
+        <Link href="/admin" className="block w-[150px] lg:w-[170px]"><Logo variant="white" alt="Wedding Memories" /><span className="mt-1 hidden text-[9px] not-italic uppercase tracking-[0.2em] text-white/60 lg:block" style={{ fontFamily: "var(--font-sans)" }}>Back office</span></Link>
         <button className="-mr-3 min-h-11 px-3 text-[11px] uppercase tracking-[0.2em] lg:hidden" onClick={() => setOpen((v) => !v)} aria-expanded={open}>{open ? "Cerrar" : "Menú"}</button>
       </div>
       <nav className={`${open ? "block" : "hidden"} pb-6 lg:block`} aria-label="Panel">

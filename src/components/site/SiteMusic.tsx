@@ -75,6 +75,18 @@ export function SiteMusicProvider({ src, credit, children }: { src: string | nul
     window.setTimeout(() => setGate(false), 900);
   };
 
+  // Un video del portfolio con sonido pausa la música; al silenciarlo, la música vuelve.
+  const ducked = useRef(false);
+  useEffect(() => {
+    const onVideo = (e: Event) => {
+      const on = (e as CustomEvent<{ on: boolean }>).detail.on;
+      if (on && playing) { ducked.current = true; fadeTo(0, 400, () => { audio.current?.pause(); }); setPlaying(false); }
+      else if (!on && ducked.current) { ducked.current = false; play(); }
+    };
+    window.addEventListener("wm:video-sound", onVideo);
+    return () => window.removeEventListener("wm:video-sound", onVideo);
+  }, [playing, play, fadeTo]);
+
   // Pausa cuando la pestaña se oculta; retoma si estaba sonando.
   useEffect(() => {
     const onVis = () => {

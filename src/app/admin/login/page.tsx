@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Flash } from "@/components/ui/Flash";
+import { Logo } from "@/components/site/Logo";
 import { sendPasswordReset, signIn } from "./actions";
 
 export const metadata: Metadata = { title: "Panel", robots: { index: false } };
@@ -9,7 +10,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <div className="flex min-h-svh items-center justify-center px-5">
       <div className="w-full max-w-sm">
-        <p className="font-serif text-[28px] italic">Wedding Memories</p>
+        <Logo variant="color" className="w-[220px]" />
         <p className="label mt-2 mb-10">Panel del equipo</p>
         <Flash error={sp.error} ok={sp.ok} />
         <form action={signIn} className="space-y-5">

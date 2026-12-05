@@ -7,8 +7,8 @@ import { PortfolioIndex, type IndexProject } from "./PortfolioIndex";
 export const revalidate = 300;
 export const metadata: Metadata = { title: "Portfolio", description: "El archivo de bodas de Wedding Memories." };
 
-export default async function PortfolioPage({ searchParams }: { searchParams: Promise<{ categoria?: string }> }) {
-  const { categoria } = await searchParams;
+export default async function PortfolioPage({ searchParams }: { searchParams: Promise<{ categoria?: string; para?: string }> }) {
+  const { categoria, para } = await searchParams;
   const supabase = createPublicClient();
 
   const { data: categories } = await supabase.from("portfolio_categories").select("id, slug, name").order("sort_order");
@@ -16,10 +16,12 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
 
   let query = supabase
     .from("portfolio_projects")
-    .select("slug, title, couple_names, location, event_date, cover_path, category_id, portfolio_media(storage_path, kind, sort_order)")
+    .select("slug, title, couple_names, location, event_date, cover_path, category_id, client_type, client_name, portfolio_media(storage_path, kind, sort_order)")
     .order("sort_order")
     .order("published_at", { ascending: false, nullsFirst: false });
   if (active) query = query.eq("category_id", active.id);
+  if (para === "planners") query = query.eq("client_type", "planner");
+  if (para === "novios") query = query.eq("client_type", "couple");
   const { data } = await query;
 
   const projects: IndexProject[] = (data ?? []).map((p) => {
@@ -28,7 +30,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
     return {
       slug: p.slug,
       name: p.couple_names ?? p.title,
-      meta: [p.location, p.event_date?.slice(0, 4)].filter(Boolean).join(" · "),
+      meta: [p.client_type === "planner" ? `Para ${p.client_name ?? "wedding planner"}` : null, p.location, p.event_date?.slice(0, 4)].filter(Boolean).join(" · "),
       cover: p.cover_path,
       preview: video?.storage_path ?? null,
       previewKind: video ? "video" : null,
@@ -46,8 +48,14 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
           </p>
         </div>
 
+        <nav className="mt-14 flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-white/20 pt-4" aria-label="Para quién">
+          <span className="text-[10px] uppercase tracking-[0.2em] text-white/50">Contenido para</span>
+          {[["", "Todos"], ["novios", "Novios"], ["planners", "Wedding planners"]].map(([v, l]) => (
+            <Link key={v} href={v ? `/portfolio?para=${v}` : "/portfolio"} className={`inline-flex min-h-11 items-end border-b-2 pb-1 text-[11px] uppercase tracking-[0.2em] md:min-h-0 ${(para ?? "") === v ? "border-wine text-white" : "border-transparent text-white/65 hover:text-white"}`}>{l}</Link>
+          ))}
+        </nav>
         {categories && categories.length > 0 && (
-          <nav className="mt-14 flex flex-wrap gap-x-7 gap-y-3 border-y border-white/20 py-4" aria-label="Categorías">
+          <nav className="mt-3 flex flex-wrap gap-x-7 gap-y-3 border-y border-white/20 py-4" aria-label="Categorías">
             <Link href="/portfolio" className={`inline-flex min-h-11 items-end border-b-2 pb-1 text-[11px] md:min-h-0 uppercase tracking-[0.2em] ${!active ? "border-wine text-white" : "border-transparent text-white/65 hover:text-white"}`}>Todo</Link>
             {categories.map((c) => (
               <Link key={c.id} href={`/portfolio?categoria=${c.slug}`} className={`inline-flex min-h-11 items-end border-b-2 pb-1 text-[11px] md:min-h-0 uppercase tracking-[0.2em] ${active?.id === c.id ? "border-wine text-white" : "border-transparent text-white/65 hover:text-white"}`}>{c.name}</Link>

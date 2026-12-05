@@ -8,7 +8,7 @@ import { Media } from "@/components/site/Media";
 import { Flash } from "@/components/ui/Flash";
 import { deleteMedia, deleteProject, registerProjectMedia, updateMedia, updateProject } from "../actions";
 
-const TAGS = [["", "Sin etiqueta"], ["recap", "Recap"], ["behind_the_scenes", "Behind the scenes"], ["trend", "Trend"], ["moment", "Momento"], ["detail", "Detalle"]];
+const TAGS = [["", "Sin etiqueta"], ["recap", "Recap"], ["behind_the_scenes", "Behind the scenes"], ["montaje", "Montaje"], ["getting_ready", "Getting ready"], ["ceremonia", "Ceremonia"], ["bouquet", "Entrega del bouquet"], ["recepcion", "Recepción"], ["detail", "Detalle"], ["moment", "Momento"], ["trend", "Trend"]];
 
 export default async function ProjectEditPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { supabase, profile } = await requireStaff();
@@ -41,6 +41,10 @@ export default async function ProjectEditPage({ params, searchParams }: { params
             <label className="block"><span className="field-label">Categoría</span>
               <select name="category_id" defaultValue={pr.category_id ?? ""} className="field"><option value="">Sin categoría</option>{categories?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
             </label>
+            <label className="block"><span className="field-label">Contenido hecho para</span>
+              <select name="client_type" defaultValue={pr.client_type ?? "couple"} className="field"><option value="couple">Los novios</option><option value="planner">Wedding planner</option></select>
+            </label>
+            <Input label="Nombre de la wedding planner (si aplica)" name="client_name" defaultValue={pr.client_name} placeholder="Perla Marie" />
             <Input label="Lugar" name="location" defaultValue={pr.location} placeholder="Cap Cana, RD" />
             <Input label="Fecha" name="event_date" type="date" defaultValue={pr.event_date} />
             <Textarea label="Resumen (1–2 frases)" name="summary" defaultValue={pr.summary} rows={2} className="md:col-span-2" />

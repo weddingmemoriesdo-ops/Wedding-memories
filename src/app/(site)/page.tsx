@@ -69,7 +69,7 @@ export default async function HomePage() {
             A digital home for your wedding memories.
           </p>
           <p className="wm-fade absolute right-8 top-[560px] hidden w-[320px] text-[16px] md:text-[14px] leading-relaxed text-white/80 md:block" style={{ animationDelay: "1.3s" }}>
-            Contenido digital vertical, natural y dinámico para bodas en República Dominicana y destination weddings. Complementamos a tu fotógrafo y videógrafo.
+            Contenido digital vertical, natural y dinámico para bodas en República Dominicana y destination weddings. Para novios y para wedding planners; complementamos a tu fotógrafo y videógrafo.
           </p>
           <div className="wm-fade absolute right-8 top-[680px] hidden gap-3 md:flex" style={{ animationDelay: "1.5s" }}>
             <Link href="/reservar" className="btn bg-wine text-white hover:bg-white hover:text-black">Consultar fecha</Link>

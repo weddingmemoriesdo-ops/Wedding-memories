@@ -15,16 +15,17 @@ const TONE: Record<Tone, { bg: string; ink: string }> = {
 };
 
 export function Frame({
-  bucket, path, kind, alt = "", ratio = "4 / 5", tone = "beige", note, className = "", play = "auto", priority, poster, fill = false,
+  bucket, path, kind, alt = "", ratio = "4 / 5", tone = "beige", note, className = "", play = "auto", priority, poster, fill = false, sound = false, soundPosition = "bottom",
 }: {
   bucket: PublicBucket; path?: string | null; kind?: "photo" | "video" | null; alt?: string; ratio?: string;
   tone?: Tone; note?: string; className?: string; play?: "auto" | "hover"; priority?: boolean; poster?: string | null; fill?: boolean;
+  sound?: boolean; soundPosition?: "bottom" | "top";
 }) {
   const style = fill ? undefined : { aspectRatio: ratio };
   if (path) {
     return (
       <div className={`relative overflow-hidden ${className}`} style={style}>
-        <Media bucket={bucket} path={path} kind={kind} alt={alt} poster={poster} play={play} priority={priority} className="absolute inset-0 h-full w-full" />
+        <Media bucket={bucket} path={path} kind={kind} alt={alt} poster={poster} play={play} priority={priority} sound={sound} soundPosition={soundPosition} className="absolute inset-0 h-full w-full" />
       </div>
     );
   }

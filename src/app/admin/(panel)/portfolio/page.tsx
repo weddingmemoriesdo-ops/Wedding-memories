@@ -10,7 +10,7 @@ export const metadata = { title: "Portfolio" };
 export default async function PortfolioAdminPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { supabase } = await requireStaff();
   const sp = await searchParams;
-  const [{ data: projects }, { data: categories }] = await Promise.all([
+  const [{ data: projects, error: listError }, { data: categories }] = await Promise.all([
     supabase.from("portfolio_projects").select("id, slug, title, couple_names, event_date, is_published, is_featured, portfolio_media(id), portfolio_categories(name)").order("sort_order").order("created_at", { ascending: false }),
     supabase.from("portfolio_categories").select("id, name").order("sort_order"),
   ]);
@@ -18,7 +18,7 @@ export default async function PortfolioAdminPage({ searchParams }: { searchParam
   return (
     <>
       <PageHeader title="Portfolio" description="Cada boda es un proyecto con su propia página y enlace para compartir." />
-      <Flash ok={sp.ok} error={sp.error} />
+      <Flash ok={sp.ok} error={sp.error ?? (listError ? `No se pudo cargar la lista: ${listError.code} ${listError.message}` : undefined)} />
       <div className="mb-6 flex flex-wrap gap-6">
         <form action={createProject} className="flex gap-2">
           <input name="title" placeholder="Ej. Daniela & Daniel" required className="field w-64 py-2" />

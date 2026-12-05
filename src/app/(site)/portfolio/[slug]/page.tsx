@@ -14,8 +14,13 @@ type MediaRow = { id: string; storage_path: string; kind: "photo" | "video"; tag
 
 /** Capítulos del proyecto, en orden narrativo, a partir de la etiqueta de cada archivo. */
 const CHAPTERS: { tag: string | null; title: string; em: string }[] = [
+  { tag: "montaje", title: "El", em: "montaje" },
+  { tag: "getting_ready", title: "Getting", em: "ready" },
   { tag: "detail", title: "Los", em: "detalles" },
+  { tag: "ceremonia", title: "La", em: "ceremonia" },
+  { tag: "bouquet", title: "La entrega del", em: "bouquet" },
   { tag: "moment", title: "Los", em: "momentos" },
+  { tag: "recepcion", title: "La", em: "recepción" },
   { tag: "behind_the_scenes", title: "Behind the", em: "scenes" },
   { tag: "trend", title: "Wedding", em: "trends" },
   { tag: "recap", title: "El", em: "recap" },
@@ -26,7 +31,7 @@ async function getProject(slug: string) {
   const supabase = createPublicClient();
   const { data } = await supabase
     .from("portfolio_projects")
-    .select("id, slug, title, couple_names, location, event_date, summary, body, cover_path, sort_order, portfolio_media(id, storage_path, kind, tag, poster_path, alt, caption, sort_order, width, height)")
+    .select("id, slug, title, couple_names, location, event_date, summary, body, cover_path, sort_order, client_type, client_name, portfolio_media(id, storage_path, kind, tag, poster_path, alt, caption, sort_order, width, height)")
     .eq("slug", slug)
     .maybeSingle();
   return data;
@@ -66,14 +71,15 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
       <section className="relative h-svh min-h-[640px] overflow-hidden bg-black text-white md:h-[960px]">
         <div className="wm-wipe absolute inset-0">
           <Frame bucket="portfolio" path={heroVideo?.storage_path ?? project.cover_path} kind={heroVideo ? "video" : "photo"} poster={heroVideo?.poster_path}
-            fill className="h-full" tone="onblack" priority alt={name} />
-          <div className="absolute inset-0 bg-black/35" />
+            fill className="h-full" tone="onblack" priority alt={name} sound={Boolean(heroVideo)} soundPosition="top" />
+          <div className="pointer-events-none absolute inset-0 bg-black/35" />
         </div>
         <div className="absolute inset-x-0 top-16 md:top-[76px]"><Folio section="(05.01) Proyecto" page="p. 26" dark /></div>
         <div className="absolute inset-x-5 bottom-24 grid gap-6 md:inset-x-8 md:bottom-12 lg:grid-cols-12 lg:items-end">
           <LineTitle className="text-[17vw] leading-[0.84] tracking-[-0.035em] md:text-[188px] lg:col-span-9"
             lines={rest.length ? [first.trim(), <span key="b" className="block md:pl-[12%]"><em className="text-wine">&amp;</em> {rest.join("&").trim()}</span>] : [name]} />
           <dl className="text-[10px] uppercase leading-[2.2] tracking-[0.2em] text-white/80 lg:col-span-3 lg:col-start-10">
+            {project.client_type === "planner" && <div className="text-white">Contenido para {project.client_name ?? "wedding planner"} · Wedding planner</div>}
             {project.location && <div>{project.location}</div>}
             {project.event_date && <div>{formatDate(project.event_date, "short")}</div>}
             <div>{media.length} piezas</div>
@@ -119,7 +125,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
                   {c.items.map((m, i) => (
                     <Reveal key={m.id} variant="wipe" className={["md:col-span-7", "md:col-span-4 md:col-start-9 md:mt-40", "md:col-span-5 md:col-start-3 md:-mt-20"][i]}>
                       <figure data-hover-host>
-                        <Frame bucket="portfolio" path={m.storage_path} kind={m.kind} poster={m.poster_path} ratio={ratioOf(m)} alt={m.alt ?? ""} play="hover" />
+                        <Frame bucket="portfolio" path={m.storage_path} kind={m.kind} poster={m.poster_path} ratio={ratioOf(m)} alt={m.alt ?? ""} play="hover" sound />
                         {m.caption && <figcaption className="mt-3 text-[11px] uppercase tracking-[0.2em] opacity-70">Fig. {c.n}.{i + 1} — {m.caption}</figcaption>}
                       </figure>
                     </Reveal>
@@ -130,7 +136,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
                   {c.items.map((m, i) => (
                     <Reveal key={m.id} className="break-inside-avoid">
                       <figure data-hover-host>
-                        <Frame bucket="portfolio" path={m.storage_path} kind={m.kind} poster={m.poster_path} ratio={ratioOf(m)} alt={m.alt ?? ""} play="hover" />
+                        <Frame bucket="portfolio" path={m.storage_path} kind={m.kind} poster={m.poster_path} ratio={ratioOf(m)} alt={m.alt ?? ""} play="hover" sound />
                         {m.caption && <figcaption className="mt-2 text-[10px] uppercase tracking-[0.2em] opacity-70">Fig. {c.n}.{i + 1} — {m.caption}</figcaption>}
                       </figure>
                     </Reveal>

@@ -19,9 +19,14 @@ export async function createProject(formData: FormData) {
   const { supabase } = await requireStaff();
   const title = str(formData, "title");
   if (!title) flash("/admin/portfolio", "error", "Escribe un título.");
-  const { data, error } = await supabase.from("portfolio_projects").insert({ title, couple_names: title, slug: slugify(title) }).select("id").single();
-  if (error || !data) flash("/admin/portfolio", "error", dbMessage(error));
-  redirect(p(data.id));
+  const base = slugify(title) || "boda";
+  let { data, error } = await supabase.from("portfolio_projects").insert({ title, couple_names: title, slug: base }).select("id").single();
+  // Si el enlace ya existe, crea uno distinto en vez de fallar (ej. darcy-y-oliver-2).
+  for (let n = 2; error?.code === "23505" && n < 10; n++) {
+    ({ data, error } = await supabase.from("portfolio_projects").insert({ title, couple_names: title, slug: `${base}-${n}` }).select("id").single());
+  }
+  if (error || !data) flash("/admin/portfolio", "error", `${dbMessage(error)} [${error?.code ?? "?"}: ${error?.message ?? "sin detalle"}]`);
+  redirect(p(data!.id));
 }
 
 export async function updateProject(formData: FormData) {
@@ -40,6 +45,8 @@ export async function updateProject(formData: FormData) {
     body: str(formData, "body"),
     cover_path: str(formData, "cover_path"),
     category_id: str(formData, "category_id"),
+    client_type: formData.get("client_type") === "planner" ? "planner" : "couple",
+    client_name: str(formData, "client_name"),
     is_published: isPublished,
     is_featured: formData.get("is_featured") === "on",
     published_at: isPublished ? current?.published_at ?? new Date().toISOString() : current?.published_at ?? null,

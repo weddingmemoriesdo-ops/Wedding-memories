@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Logo } from "./Logo";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { MusicToggle } from "./SiteMusic";
@@ -45,8 +46,8 @@ export function Header({ whatsapp }: { whatsapp?: string | null }) {
     <>
       <header className={`fixed inset-x-0 top-0 z-40 transition-colors duration-500 ${surface} ${light ? "text-white" : "text-black"}`}>
         <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-4 px-5 md:h-[76px] md:gap-8 md:px-8">
-          <Link href="/" className="whitespace-nowrap font-serif text-[20px] italic min-[390px]:text-[22px] md:text-[26px]" aria-label="Wedding Memories, inicio">
-            Wedding Memories
+          <Link href="/" className="block w-[150px] shrink-0 min-[390px]:w-[168px] md:w-[210px]" aria-label="Wedding Memories, inicio">
+            <Logo variant={light ? "white" : "color"} alt="Wedding Memories" />
           </Link>
           <div className="flex items-center gap-3 whitespace-nowrap md:gap-9">
             <nav className="hidden items-center gap-6 min-[1440px]:flex" aria-label="Principal">
