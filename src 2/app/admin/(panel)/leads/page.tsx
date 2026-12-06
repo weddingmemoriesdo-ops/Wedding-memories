@@ -21,11 +21,20 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     const term = q.replace(/[%,()]/g, " ").trim();
     query = query.or(`partner_one_name.ilike.%${term}%,partner_two_name.ilike.%${term}%,email.ilike.%${term}%`);
   }
-  const { data: leads } = await query;
+  let { data: leads, error: listError } = await query;
+  if (listError) {
+    // Plan B: sin el nombre del servicio, para que la lista nunca quede vacía por un fallo de unión.
+    console.error("[leads:list]", listError);
+    let q2 = supabase.from("inquiries").select("id, partner_one_name, partner_two_name, email, wedding_date, city, status, created_at").order("created_at", { ascending: false }).limit(200);
+    if (estado && inquiryStatusLabel[estado]) q2 = q2.eq("status", estado); else q2 = q2.neq("status", "spam");
+    const r2 = await q2;
+    leads = (r2.data ?? []).map((l) => ({ ...l, services: null })) as unknown as typeof leads;
+  }
 
   return (
     <>
       <PageHeader title="Leads" description="Solicitudes recibidas desde el formulario de pre-reserva." />
+      {listError && <p className="mb-4 bg-beige px-4 py-2 text-[13px] text-black/65">Aviso técnico (la lista se muestra igual): {listError.code} {listError.message}</p>}
       <div className="mb-6 flex flex-wrap items-center gap-2">
         <Link href="/admin/leads" className={`px-3 py-1.5 text-[16px] md:text-[13px] ${!estado ? "bg-black text-white" : "bg-beige"}`}>Activas</Link>
         {Object.entries(inquiryStatusLabel).map(([k, v]) => (

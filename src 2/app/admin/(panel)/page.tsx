@@ -10,7 +10,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const today = todayISO();
   const count = { count: "exact" as const, head: true };
 
-  const [clients, newLeads, upcoming, confirmed, invitations, pendingDelivery, leads, weddings, meetings] = await Promise.all([
+  const [clients, newLeads, upcoming, confirmed, invitations, pendingDelivery, leads, weddings, meetings, marked] = await Promise.all([
     supabase.from("couples").select("id", count),
     supabase.from("inquiries").select("id", count).eq("status", "new"),
     supabase.from("bookings").select("id", count).in("status", ["confirmed", "pre_reserved"]).gte("event_date", today),
@@ -20,11 +20,43 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
     supabase.from("inquiries").select("id, partner_one_name, partner_two_name, wedding_date, status, created_at").order("created_at", { ascending: false }).limit(6),
     supabase.from("bookings").select("id, event_date, status, couples(partner_one_name, partner_two_name, venue, city), services(name)").in("status", ["confirmed", "pre_reserved"]).gte("event_date", today).order("event_date").limit(6),
     supabase.from("meetings").select("id, start_at, attendee_name, attendee_email, meeting_url").eq("status", "scheduled").gte("start_at", new Date().toISOString()).order("start_at").limit(5),
+    // Bodas cerradas por fuera del sistema y marcadas a mano en el Calendario como "Boda reservada".
+    supabase.from("blocked_dates").select("date, reason").eq("kind", "booked").gte("date", today).order("date"),
   ]);
+
+  type UpcomingRow =
+    | { key: string; date: string; href: string; title: string; place: string; status: string | null };
+  const bookedDays = new Set((weddings.data ?? []).map((b) => b.event_date));
+  const upcomingRows: UpcomingRow[] = [
+    ...(weddings.data ?? []).map((b) => {
+      const c = b.couples as unknown as { partner_one_name: string; partner_two_name: string; venue: string | null; city: string | null } | null;
+      return {
+        key: `b-${b.id}`,
+        date: b.event_date,
+        href: `/admin/reservas/${b.id}`,
+        title: `${c?.partner_one_name ?? ""} & ${c?.partner_two_name ?? ""}`,
+        place: [c?.venue, c?.city].filter(Boolean).join(", "),
+        status: b.status as string,
+      };
+    }),
+    ...(marked.data ?? [])
+      .filter((d) => !bookedDays.has(d.date))
+      .map((d) => ({
+        key: `d-${d.date}`,
+        date: d.date as string,
+        href: `/admin/calendario?mes=${String(d.date).slice(0, 7)}`,
+        title: d.reason || "Boda reservada",
+        place: "Marcada en el Calendario",
+        status: null,
+      })),
+  ]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, 8);
+  const upcomingCount = (upcoming.count ?? 0) + (marked.data ?? []).filter((d) => !bookedDays.has(d.date)).length;
 
   const stats = [
     { label: "Solicitudes nuevas", value: newLeads.count, href: "/admin/leads?estado=new" },
-    { label: "Próximas bodas", value: upcoming.count, href: "/admin/reservas?vista=proximas" },
+    { label: "Próximas bodas", value: upcomingCount, href: "/admin/reservas?vista=proximas" },
     { label: "Reservas confirmadas", value: confirmed.count, href: "/admin/reservas?estado=confirmed" },
     { label: "Clientes", value: clients.count, href: "/admin/clientes" },
     { label: "Contenido por entregar", value: pendingDelivery.count, href: "/admin/reservas?estado=confirmed&vista=pasadas" },
@@ -71,24 +103,25 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         </Card>
 
         <Card title="Próximas bodas" action={<Link href="/admin/calendario" className="text-[16px] md:text-[13px] text-black/65 hover:text-black">Calendario</Link>}>
-          {weddings.data?.length ? (
+          {upcomingRows.length ? (
             <ul className="divide-y divide-black/5">
-              {weddings.data.map((b) => {
-                const c = b.couples as unknown as { partner_one_name: string; partner_two_name: string; venue: string | null; city: string | null } | null;
-                return (
-                  <li key={b.id}>
-                    <Link href={`/admin/reservas/${b.id}`} className="flex items-center justify-between gap-3 py-3 hover:opacity-70">
-                      <span>
-                        <span className="block text-[16px] md:text-[14px]">{c?.partner_one_name} & {c?.partner_two_name}</span>
-                        <span className="text-[12px] text-black/65">{formatDate(b.event_date, "short")} · {[c?.venue, c?.city].filter(Boolean).join(", ")}</span>
-                      </span>
-                      <StatusBadge status={b.status} kind="booking" />
-                    </Link>
-                  </li>
-                );
-              })}
+              {upcomingRows.map((r) => (
+                <li key={r.key}>
+                  <Link href={r.href} className="flex items-center justify-between gap-3 py-3 hover:opacity-70">
+                    <span>
+                      <span className="block text-[16px] md:text-[14px]">{r.title}</span>
+                      <span className="text-[12px] text-black/65">{formatDate(r.date, "short")}{r.place ? ` · ${r.place}` : ""}</span>
+                    </span>
+                    {r.status ? (
+                      <StatusBadge status={r.status} kind="booking" />
+                    ) : (
+                      <span className="text-[11px] uppercase tracking-[0.15em] text-wine">Reservada</span>
+                    )}
+                  </Link>
+                </li>
+              ))}
             </ul>
-          ) : <Empty>No hay bodas confirmadas próximamente.</Empty>}
+          ) : <Empty>No hay bodas próximas. Márcalas en el Calendario como “Boda reservada”.</Empty>}
         </Card>
 
         <Card title="Llamadas agendadas">

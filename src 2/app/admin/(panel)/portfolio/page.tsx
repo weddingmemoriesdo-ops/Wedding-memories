@@ -10,15 +10,22 @@ export const metadata = { title: "Portfolio" };
 export default async function PortfolioAdminPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { supabase } = await requireStaff();
   const sp = await searchParams;
-  const [{ data: projects, error: listError }, { data: categories }] = await Promise.all([
+  let [{ data: projects, error: listError }, { data: categories }] = await Promise.all([
     supabase.from("portfolio_projects").select("id, slug, title, couple_names, event_date, is_published, is_featured, portfolio_media(id), portfolio_categories(name)").order("sort_order").order("created_at", { ascending: false }),
     supabase.from("portfolio_categories").select("id, name").order("sort_order"),
   ]);
 
+  if (listError) {
+    console.error("[portfolio:list]", listError);
+    const r2 = await supabase.from("portfolio_projects").select("id, slug, title, couple_names, event_date, is_published, is_featured").order("sort_order").order("created_at", { ascending: false });
+    projects = (r2.data ?? []).map((x) => ({ ...x, portfolio_media: [], portfolio_categories: null })) as unknown as typeof projects;
+  }
+
   return (
     <>
       <PageHeader title="Portfolio" description="Cada boda es un proyecto con su propia página y enlace para compartir." />
-      <Flash ok={sp.ok} error={sp.error ?? (listError ? `No se pudo cargar la lista: ${listError.code} ${listError.message}` : undefined)} />
+      <Flash ok={sp.ok} error={sp.error} />
+      {listError && <p className="mb-4 bg-beige px-4 py-2 text-[13px] text-black/65">Aviso técnico (la lista se muestra igual): {listError.code} {listError.message}</p>}
       <div className="mb-6 flex flex-wrap gap-6">
         <form action={createProject} className="flex gap-2">
           <input name="title" placeholder="Ej. Daniela & Daniel" required className="field w-64 py-2" />
